@@ -1,7 +1,7 @@
 *** Settings ***
 Documentation   Commit audit headers on a composition update: the REST 1.1.0 headers, the deprecated 1.0.3 headers,
-...             and both together. Each update asks for amendment (250), which a create can't record, and reads the
-...             `commit_audit` of version 2 back.
+...             both together, and values outside ASCII. The first three updates ask for amendment (250), which a
+...             create can't record, and read the `commit_audit` of version 2 back.
 Metadata        TOP_TEST_SUITE    COMPOSITION
 
 Resource        ../../_resources/keywords/composition_keywords.robot
@@ -56,6 +56,26 @@ Update With Another System Id Than The Server's Is Rejected
     update the composition with    openehr-audit-details=system_id="other.system"
     the update should be rejected with    system_id [other.system] does not match the system id of this server
 
+Update With A Committer Name In The Charset Of The Client
+    [Documentation]     HTTP has no way to name the charset of a header value, so clients send either one.
+    [Template]    the committer name should be stored as sent
+    ISO-8859-1    Dr. Müller
+    ISO-8859-1    Weiß
+    UTF-8         Dr. Müller
+    UTF-8         Weiß
+    UTF-8         Ștefan Țăran
+
+Update With A Control Character In A Header Is Rejected
+    [Documentation]     U+0085 is a control character: one byte in ISO-8859-1, two in UTF-8.
+    [Template]    the control character should be rejected when sent as
+    ISO-8859-1
+    UTF-8
+
+Update With UTF-8 In A Header The Server Does Not Use
+    ${value}=       Evaluate    'Weiß'.encode('UTF-8')
+    update the composition with    x-test=${value}
+    Should Be Equal As Strings    ${response.status_code}    200
+
 
 *** Keywords ***
 Precondition
@@ -95,6 +115,23 @@ the commit audit of version 2 should have
     Should Be Equal    ${audit}[committer][external_ref][id][scheme]    DEMOGRAPHIC
     Should Be Equal    ${audit}[committer][external_ref][namespace]    demographic
     Should Be Equal    ${audit}[committer][external_ref][type]    PERSON
+
+the committer name should be stored as sent
+    [Documentation]     Sends the name as bytes, because a plain string always goes out as ISO-8859-1,
+    ...                 and reads it back from the new version.
+    [Arguments]         ${charset}    ${name}
+    ${audit_details}=   Evaluate    ('committer.name="' + $name + '"').encode($charset)
+    update the composition with    openehr-audit-details=${audit_details}
+    Should Be Equal As Strings    ${response.status_code}    200
+    Set Test Variable    ${composition_uid}    ${response.json()}[uid][value]
+    get version of versioned composition of EHR by UID    ${versioned_object_uid}    ${composition_uid}
+    Should Be Equal    ${response.json()}[commit_audit][committer][name]    ${name}
+
+the control character should be rejected when sent as
+    [Arguments]         ${charset}
+    ${audit_details}=   Evaluate    'committer.name="a\\x85b"'.encode($charset)
+    update the composition with    openehr-audit-details=${audit_details}
+    the update should be rejected with    not allowed
 
 the update should be rejected with
     [Documentation]     Checks the 400 and its message, and that the composition is still at version 1.
