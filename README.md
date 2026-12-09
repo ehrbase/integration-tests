@@ -196,3 +196,32 @@ For both options, log.html and output.xml files will be created where:
 References:
 - [output.xml](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#output-file)
 - [log.html](https://robotframework.org/robotframework/latest/RobotFrameworkUserGuide.html#log-file)
+
+## Docker images
+
+Images are published to Docker Hub as [ehrbase/integration-tests](https://hub.docker.com/r/ehrbase/integration-tests/tags).
+
+| Branch      | Tag                                         | Workflow                                                 |
+|-------------|---------------------------------------------|----------------------------------------------------------|
+| `main`      | `latest`                                    | [build.yml](.github/workflows/build.yml)                 |
+| `feature/*` | branch name with `/` replaced by `-`        | [build-feature.yml](.github/workflows/build-feature.yml) |
+
+### Feature branch images
+
+**Created:** every push to a branch named `feature/<name>` builds a multi-arch image (`linux/amd64`, `linux/arm64`) and pushes it. The build can also be started by hand from the Actions tab ("Build and push", then pick the branch). Branches with another prefix, and branches in forks, do not get an image.
+
+**Tag name:** the full branch name, where every run of characters other than letters, digits, `.`, `_` and `-` becomes a single `-`. Case is kept.
+
+| Branch                              | Image                                                        |
+|-------------------------------------|--------------------------------------------------------------|
+| `feature/CDR-2195`                  | `ehrbase/integration-tests:feature-CDR-2195`                 |
+| `feature/CDR-1460_fix_robot_suites` | `ehrbase/integration-tests:feature-CDR-1460_fix_robot_suites` |
+
+To run the tests with a feature image, set `EHRBASE_INTEGRATION_TEST_IMAGE` to it before starting the compose setup of EHRbase.
+
+**Removed:** [cleanup-feature-image.yml](.github/workflows/cleanup-feature-image.yml) deletes the tag from Docker Hub when
+
+- the pull request of the branch is merged or closed without merging, or
+- the branch is deleted, with or without a pull request.
+
+If the tag no longer exists, the cleanup does nothing. A closed pull request that is reopened has no image until the next push to the branch or a manual run of the build. The `latest` tag is never removed.
