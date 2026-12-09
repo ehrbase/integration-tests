@@ -1,0 +1,60 @@
+name: Delete feature image
+
+# Removes the Docker Hub tag that build-feature.yml pushed for a feature
+# branch once its pull request is merged or closed.
+
+on:
+  pull_request:
+    types: [closed]
+  # Covers branches deleted without a pull request. Only fires once this
+  # workflow is on the default branch.
+  delete:
+
+jobs:
+  delete-docker-tag:
+    # Fork branches never get an image pushed, and secrets are not available for them.
+    if: >-
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       startsWith(github.head_ref, 'feature/')) ||
+      (github.event_name == 'delete' &&
+       github.event.ref_type == 'branch' &&
+       startsWith(github.event.ref, 'feature/'))
+    runs-on: ubuntu-latest
+
+    env:
+      IMAGE_NAME: ehrbase/integration-tests
+      BRANCH: ${{ github.event_name == 'delete' && github.event.ref || github.head_ref }}
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
+    steps:
+      - name: Delete tag from Docker Hub
+        run: |
+          set -euo pipefail
+
+          # Same sanitising as docker/metadata-action "type=ref,event=branch":
+          # feature/CDR-123_foo -> feature-CDR-123_foo
+          TAG=$(printf '%s' "$BRANCH" | sed -E 's/[^a-zA-Z0-9._-]+/-/g' | cut -c1-128)
+
+          case "$TAG" in
+            feature-?*) ;;
+            *) echo "Refusing to delete unexpected tag '$TAG'"; exit 1 ;;
+          esac
+
+          TOKEN=$(jq -n --arg u "$DOCKER_USERNAME" --arg p "$DOCKER_PASSWORD" \
+              '{identifier: $u, secret: $p}' \
+            | curl -sf https://hub.docker.com/v2/auth/token \
+                -H 'Content-Type: application/json' -d @- \
+            | jq -r .access_token)
+          echo "::add-mask::$TOKEN"
+
+          STATUS=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE \
+            -H "Authorization: Bearer $TOKEN" \
+            "https://hub.docker.com/v2/repositories/$IMAGE_NAME/tags/$TAG/")
+
+          case "$STATUS" in
+            204) echo "Deleted $IMAGE_NAME:$TAG" ;;
+            404) echo "$IMAGE_NAME:$TAG does not exist, nothing to delete" ;;
+            *)   echo "Deleting $IMAGE_NAME:$TAG failed with HTTP $STATUS"; exit 1 ;;
+          esac
