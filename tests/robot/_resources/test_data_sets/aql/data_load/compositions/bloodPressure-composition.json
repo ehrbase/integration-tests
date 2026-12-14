@@ -1,0 +1,214 @@
+{
+  "_type": "COMPOSITION",
+  "archetype_node_id": "openEHR-EHR-COMPOSITION.genericfhircomposition.v0",
+  "name": {
+    "_type": "DV_TEXT",
+    "value": "bloodPressure.v2.2.0"
+  },
+  "archetype_details": {
+    "archetype_id": {
+      "value": "openEHR-EHR-COMPOSITION.genericfhircomposition.v0"
+    },
+    "rm_version": "1.0.4",
+    "template_id": {
+      "value": "bloodPressure.v2.2.0"
+    }
+  },
+  "category": {
+    "_type": "DV_CODED_TEXT",
+    "value": "event",
+    "defining_code": {
+      "_type": "CODE_PHRASE",
+      "code_string": "433",
+      "terminology_id": {
+        "_type": "TERMINOLOGY_ID",
+        "value": "openehr"
+      }
+    }
+  },
+  "composer": {
+    "_type": "PARTY_IDENTIFIED",
+    "name": "HIP Mapping Worker Service"
+  },
+  "language": {
+    "_type": "CODE_PHRASE",
+    "code_string": "en",
+    "terminology_id": {
+      "_type": "TERMINOLOGY_ID",
+      "value": "ISO_639-1"
+    }
+  },
+  "territory": {
+    "_type": "CODE_PHRASE",
+    "code_string": "DE",
+    "terminology_id": {
+      "_type": "TERMINOLOGY_ID",
+      "value": "ISO_3166-1"
+    }
+  },
+  "content": [
+    {
+      "_type": "OBSERVATION",
+      "archetype_node_id": "openEHR-EHR-OBSERVATION.blood_pressure.v2",
+      "name": {
+        "_type": "DV_CODED_TEXT",
+        "value": "Blood pressure panel with all children optional",
+        "defining_code": {
+          "_type": "CODE_PHRASE",
+          "code_string": "85354-9",
+          "terminology_id": {
+            "_type": "TERMINOLOGY_ID",
+            "value": "http://loinc.org"
+          }
+        }
+      },
+      "archetype_details": {
+        "archetype_id": {
+          "value": "openEHR-EHR-OBSERVATION.blood_pressure.v2"
+        },
+        "rm_version": "1.0.4"
+      },
+      "encoding": {
+        "_type": "CODE_PHRASE",
+        "code_string": "UTF-8",
+        "terminology_id": {
+          "_type": "TERMINOLOGY_ID",
+          "value": "IANA_character-sets"
+        }
+      },
+      "language": {
+        "_type": "CODE_PHRASE",
+        "code_string": "en",
+        "terminology_id": {
+          "_type": "TERMINOLOGY_ID",
+          "value": "ISO_639-1"
+        }
+      },
+      "subject": {
+        "_type": "PARTY_SELF"
+      },
+      "data": {
+        "archetype_node_id": "at0001",
+        "name": {
+          "_type": "DV_TEXT",
+          "value": "History"
+        },
+        "origin": {
+          "_type": "DV_DATE_TIME",
+          "value": "2026-12-03T08:08:20.898170615Z"
+        },
+        "events": [
+          {
+            "_type": "POINT_EVENT",
+            "archetype_node_id": "at0006",
+            "name": {
+              "_type": "DV_TEXT",
+              "value": "Any event"
+            },
+            "time": {
+              "_type": "DV_DATE_TIME",
+              "value": "2026-12-03T08:08:20.898170615Z"
+            },
+            "data": {
+              "_type": "ITEM_TREE",
+              "archetype_node_id": "at0003",
+              "name": {
+                "_type": "DV_TEXT",
+                "value": "blood pressure"
+              },
+              "items": [
+                {
+                  "_type": "ELEMENT",
+                  "archetype_node_id": "at0004",
+                  "name": {
+                    "_type": "DV_CODED_TEXT",
+                    "value": "Systolic blood pressure",
+                    "defining_code": {
+                      "_type": "CODE_PHRASE",
+                      "code_string": "8480-6",
+                      "terminology_id": {
+                        "_type": "TERMINOLOGY_ID",
+                        "value": "http://loinc.org"
+                      }
+                    }
+                  },
+                  "value": {
+                    "_type": "DV_QUANTITY",
+                    "magnitude": 107,
+                    "precision": 0,
+                    "units_display_name": "mm[Hg]",
+                    "units": "mm[Hg]",
+                    "units_system": "http://unitsofmeasure.org"
+                  }
+                },
+                {
+                  "_type": "ELEMENT",
+                  "archetype_node_id": "at0005",
+                  "name": {
+                    "_type": "DV_CODED_TEXT",
+                    "value": "Diastolic blood pressure",
+                    "defining_code": {
+                      "_type": "CODE_PHRASE",
+                      "code_string": "8462-4",
+                      "terminology_id": {
+                        "_type": "TERMINOLOGY_ID",
+                        "value": "http://loinc.org"
+                      }
+                    }
+                  },
+                  "value": {
+                    "_type": "DV_QUANTITY",
+                    "magnitude": 60,
+                    "precision": 0,
+                    "units_display_name": "mm[Hg]",
+                    "units": "mm[Hg]",
+                    "units_system": "http://unitsofmeasure.org"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "feeder_audit": {
+    "_type": "FEEDER_AUDIT",
+    "feeder_system_audit": {
+      "_type": "FEEDER_AUDIT_DETAILS",
+      "system_id": "CDR Bridge",
+      "time": {
+        "_type": "DV_DATE_TIME",
+        "value": "2026-12-03T08:08:20.647Z"
+      }
+    },
+    "originating_system_audit": {
+      "_type": "FEEDER_AUDIT_DETAILS",
+      "system_id": "CDR Bridge FHIR [version: R4]"
+    },
+    "original_content": {
+      "_type": "DV_PARSABLE",
+      "value": "{\"referenceId\":\"2e96f16b-4600-4547-8c3b-30fbfb3afc99\",\"definitionApiId\":\"f4585e6f-8841-40ca-9453-2917874978c4\",\"definitionVersion\":1,\"sourceProtocol\":{\"HL7_FHIR\":{\"version\":\"RELEASE_4\"}},\"fhirSearchType\":null}",
+      "formalism": "application/json"
+    }
+  },
+  "context": {
+    "_type": "EVENT_CONTEXT",
+    "setting": {
+      "_type": "DV_CODED_TEXT",
+      "value": "other care",
+      "defining_code": {
+        "_type": "CODE_PHRASE",
+        "code_string": "238",
+        "terminology_id": {
+          "_type": "TERMINOLOGY_ID",
+          "value": "openehr"
+        }
+      }
+    },
+    "start_time": {
+      "_type": "DV_DATE_TIME",
+      "value": "2026-12-03T08:08:20.898170615Z"
+    }
+  }
+}
