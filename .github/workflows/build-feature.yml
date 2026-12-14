@@ -32,7 +32,6 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
             type=ref,event=branch
-            type=raw,value=latest-feature
 
       # setup qemu for multi arch
       - name: Set up QEMU
