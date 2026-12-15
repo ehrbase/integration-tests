@@ -6,6 +6,7 @@ Metadata        TOP_TEST_SUITE    COMPOSITION
 
 Resource        ../../_resources/keywords/composition_keywords.robot
 Resource        ../../_resources/keywords/admin_keywords.robot
+Resource        ../../_resources/keywords/contribution_keywords.robot
 
 Suite Setup     Precondition
 Suite Teardown  (admin) delete all OPTs
@@ -27,6 +28,30 @@ Update With The 1.1.0 Headers
     ...    openehr-version=lifecycle_state.code_string="532"
     ...    openehr-audit-details=change_type.code_string="250",description.value="1.1.0 headers",committer.name="Jane Doe",${COMMITTER_REF}
     the commit audit of version 2 should have    Jane Doe    1.1.0 headers
+
+Without Headers The Server Sets The Default Audit
+    [Documentation]     Create, update and delete with no openEHR version or audit header at all: creation (249),
+    ...                 modification (251) and deleted (523), each with lifecycle state complete (532),
+    ...                 the server's system_id and the authenticated user as committer.
+    [Tags]              default-audit
+    create another composition without headers
+    Should Be Equal As Strings    ${response.status_code}    201
+    ${created_uid}=     Set Variable    ${response.json()}[uid][value]
+    ${created_object_uid}=    Evaluate    $created_uid.split('::')[0]
+    get version of versioned composition of EHR by UID    ${created_object_uid}    ${created_uid}
+    the commit audit should have the defaults    249
+
+    update the composition with
+    Should Be Equal As Strings    ${response.status_code}    200
+    Set Test Variable   ${composition_uid}    ${response.json()}[uid][value]
+    get version of versioned composition of EHR by UID    ${versioned_object_uid}    ${composition_uid}
+    the commit audit should have the defaults    251
+
+    delete the composition without headers
+    Should Be Equal As Strings    ${response.status_code}    204
+    ${deleted_uid}=     Get Substring    ${response.headers['ETag']}    1    -1
+    get version of versioned composition of EHR by UID    ${versioned_object_uid}    ${deleted_uid}
+    the commit audit should have the defaults    523
 
 Update With The 1.0.3 Headers
     [Tags]    legacy-header-names
@@ -103,6 +128,9 @@ update the composition with
     [Arguments]         &{audit_headers}
     &{headers}=     Create Dictionary    Content-Type=application/json    Accept=application/json
     ...             Prefer=return=representation    If-Match=${composition_uid}    &{audit_headers}
+    IF    '${AUTH_TYPE}' == 'BASIC' or '${AUTH_TYPE}' == 'OAUTH'
+        Set To Dictionary    ${headers}    &{authorization}
+    END
     ${resp}=        PUT On Session    ${SUT}    /ehr/${ehr_id}/composition/${versioned_object_uid}
     ...             data=${composition}    headers=${headers}    expected_status=anything
     Set Test Variable    ${response}    ${resp}
@@ -113,7 +141,11 @@ the commit audit of version 2 should have
     Should Be Equal As Strings    ${response.status_code}    200
     get version of versioned composition of EHR by UID    ${versioned_object_uid}    ${response.json()}[uid][value]
     Should Be Equal As Strings    ${response.status_code}    200
-    ${audit}=       Set Variable    ${response.json()}[commit_audit]
+    the audit should be the amendment    ${response.json()}[commit_audit]    ${committer_name}    ${description}
+
+the audit should be the amendment
+    [Documentation]     Checks an AUDIT_DETAILS for amendment (250), the description and the full committer.
+    [Arguments]         ${audit}    ${committer_name}    ${description}
     Should Be Equal    ${audit}[change_type][defining_code][code_string]    250
     Should Be Equal    ${audit}[description][value]    ${description}
     Should Be Equal    ${audit}[committer][name]    ${committer_name}
@@ -121,6 +153,28 @@ the commit audit of version 2 should have
     Should Be Equal    ${audit}[committer][external_ref][id][scheme]    DEMOGRAPHIC
     Should Be Equal    ${audit}[committer][external_ref][namespace]    demographic
     Should Be Equal    ${audit}[committer][external_ref][type]    PERSON
+
+create another composition without headers
+    [Documentation]     Commits a new composition with no openEHR version or audit header.
+    ${body}=        Get File    ${COMPO DATA SETS}/CANONICAL_JSON/minimal_evaluation.en.v1__.json
+    &{headers}=     Create Dictionary    Content-Type=application/json    Accept=application/json
+    ...             Prefer=return=representation
+    IF    '${AUTH_TYPE}' == 'BASIC' or '${AUTH_TYPE}' == 'OAUTH'
+        Set To Dictionary    ${headers}    &{authorization}
+    END
+    ${resp}=        POST On Session    ${SUT}    /ehr/${ehr_id}/composition
+    ...             data=${body}    headers=${headers}    expected_status=anything
+    Set Test Variable    ${response}    ${resp}
+
+delete the composition without headers
+    [Documentation]     Deletes `${composition_uid}` with no openEHR audit header.
+    &{headers}=     Create Dictionary    Accept=application/json
+    IF    '${AUTH_TYPE}' == 'BASIC' or '${AUTH_TYPE}' == 'OAUTH'
+        Set To Dictionary    ${headers}    &{authorization}
+    END
+    ${resp}=        DELETE On Session    ${SUT}    /ehr/${ehr_id}/composition/${composition_uid}
+    ...             headers=${headers}    expected_status=anything
+    Set Test Variable    ${response}    ${resp}
 
 the committer name should be stored as sent
     [Documentation]     Sends the name as bytes, because a plain string always goes out as ISO-8859-1,

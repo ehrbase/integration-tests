@@ -836,6 +836,46 @@ the commit audit should have
     Should Be Equal     ${response.json()}[commit_audit][committer][name]    ${committer_name}
     Should Be Equal     ${response.json()}[commit_audit][description][value]    ${description}
 
+the commit audit should have the defaults
+    [Documentation]     Checks the version in the last response for the audit the server sets when a request
+    ...                 has no openEHR version or audit headers: the given change type, lifecycle state
+    ...                 complete (532), the server's `${system_id}` and the authenticated user as committer.
+    ...                 DEPENDENCY: `${system_id}` from the EHR response, e.g. `create new EHR`.
+    [Arguments]         ${change_type_code}
+    ${version}=         Set Variable    ${response.json()}
+    Should Be Equal As Strings    ${version}[commit_audit][change_type][defining_code][code_string]    ${change_type_code}
+    Should Be Equal As Strings    ${version}[lifecycle_state][defining_code][code_string]    532
+    Should Be Equal As Strings    ${version}[commit_audit][system_id]    ${system_id}
+    ${username}=        the authenticated username
+    ${committer}=       Set Variable    ${version}[commit_audit][committer]
+    ${login_ids}=       Evaluate    [i.get('id') for i in ($committer.get('identifiers') or [])]
+    Should Contain      ${login_ids}    ${username}
+    ...                 msg=The committer ${committer} is not the authenticated user [${username}].
+
+the authenticated username
+    [Documentation]     The name EHRbase records as the default committer: the name of the Spring authentication.
+    ...                 That is the Basic user, the `sub` claim of a Bearer token, or `anonymousUser` when the
+    ...                 server doesn't enforce authentication. The run may send credentials to a server that
+    ...                 ignores them (CI turns NONE into BASIC), so an unauthenticated request decides which.
+    ...                 DEPENDENCY: `${ehr_id}`.
+    &{no_auth}=         Create Dictionary    Accept=application/json
+    ${probe}=           R.GET    ${BASEURL}/ehr/${ehr_id}    headers=${no_auth}    expected_status=anything
+    IF    ${probe.status_code} not in (401, 403)
+        RETURN    anonymousUser
+    END
+    ${authorization}=   Get Variable Value    ${AUTHORIZATION}    ${None}
+    Should Not Be Equal    ${authorization}    ${None}
+    ...                 msg=The server enforces authentication, but this run has no AUTHORIZATION to read the user from.
+    ${scheme}    ${credentials}=    Evaluate    $authorization['Authorization'].split(' ', 1)
+    IF    $scheme.lower() == 'basic'
+        ${username}=    Evaluate    base64.b64decode($credentials).decode('utf-8').split(':', 1)[0]
+        ...             modules=base64
+    ELSE
+        ${claims}=      Decode Token    ${credentials}
+        ${username}=    Set Variable    ${claims}[sub]
+    END
+    RETURN              ${username}
+
 
 check that headers location response has
    [Documentation]      Extract `Protocol, Host, Port` from Location headers response of preceding request.
