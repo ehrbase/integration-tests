@@ -31,9 +31,10 @@ ${INVALID EHR DATA SETS}     ${PROJECT_ROOT}/tests/robot/_resources/test_data_se
 # 1) High Level Keywords
 
 update EHR: set ehr_status is_queryable
-    [Arguments]         ${value}    ${multitenancy_token}=${None}
+    [Arguments]         ${value}    ${multitenancy_token}=${None}    &{audit_headers}
     [Documentation]     valid values: ${TRUE}, ${FALSE}
     ...                 default: ${TRUE}
+    ...                 `audit_headers` are sent with the update, e.g. `openehr-audit-details=...`
 
     # from preceding request of `create new EHR ...`
     extract ehr_id from response (JSON)
@@ -43,7 +44,7 @@ update EHR: set ehr_status is_queryable
 
     set is_queryable / is_modifiable    is_queryable=${value}
 
-    set ehr_status of EHR       multitenancy_token=${multitenancy_token}
+    set ehr_status of EHR       multitenancy_token=${multitenancy_token}    &{audit_headers}
 
 
 update EHR: set ehr-status modifiable
@@ -735,10 +736,12 @@ set ehr_status of EHR
     ...                 DEPENDENCY: `prepare new request session` and keywords that
     ...                             create and expose an `ehr_status` as JSON
     ...                             object e.g. `extract ehr_status from response (JSON)`
-    [Arguments]     ${multitenancy_token}=${None}
+    ...                 `audit_headers` are sent as extra request headers, e.g. `openehr-audit-details=...`
+    [Arguments]     ${multitenancy_token}=${None}    &{audit_headers}
     &{headers}      Create Dictionary
     ...     Accept=application/json     Content-Type=application/json
     ...     Prefer=return=representation    If-Match=${ehrstatus_uid}
+    ...     &{audit_headers}
     IF  '${multitenancy_token}' != '${None}'
         Set To Dictionary      ${headers}       Authorization=Bearer ${multitenancy_token}
     END
@@ -821,6 +824,17 @@ remember the server system_id
     ${body}=            Evaluate    $resp.json() if 'json' in $resp.headers.get('Content-Type', '') else {}
     ${value}=           Evaluate    ($body.get('system_id') or {}).get('value') if isinstance($body, dict) else None
     IF    $value    Set Suite Variable    ${system_id}    ${value}
+
+check response: is negative for another system_id than the server's
+    [Documentation]     The request named `other.system` as system_id, in an audit header or in a contribution.
+    Should Be Equal As Strings    ${response.status_code}    400
+    Should Contain    ${response.text}    system_id [other.system] does not match the system id of this server
+
+the commit audit should have
+    [Documentation]     Checks the committer name and the description of the `commit_audit` in the last response.
+    [Arguments]         ${committer_name}    ${description}
+    Should Be Equal     ${response.json()}[commit_audit][committer][name]    ${committer_name}
+    Should Be Equal     ${response.json()}[commit_audit][description][value]    ${description}
 
 
 check that headers location response has

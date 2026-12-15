@@ -63,8 +63,7 @@ Force Tags
     get composition - latest version    JSON
     Set Test Variable   ${create_compo_commit_audit_datetime}     ${response.json()['commit_audit']['time_committed']['value']}
     Should Be Equal     ${response.json()['commit_audit']['change_type']['value']}   creation
-    Should Be Equal     ${response.json()['commit_audit']['committer']['name']}   Jane Doe
-    Should Be Equal     ${response.json()['commit_audit']['description']['value']}   created
+    the commit audit should have    Jane Doe    created
     Sleep   0.2s
     update composition (JSON)    minimal/minimal_observation.composition.participations.extdatetimes.v2.xml
     check content of updated composition (JSON)
@@ -77,8 +76,7 @@ Force Tags
     get composition - latest version    JSON
     Set Test Variable   ${delete_compo_commit_audit_datetime}     ${response.json()['commit_audit']['time_committed']['value']}
     Should Be Equal     ${response.json()['commit_audit']['change_type']['value']}   deleted
-    Should Be Equal     ${response.json()['commit_audit']['committer']['name']}   Del Eter
-    Should Be Equal     ${response.json()['commit_audit']['description']['value']}   deleted
+    the commit audit should have    Del Eter    deleted
     the contribution has the same audit
     Should Be True      '${create_compo_commit_audit_datetime}' != '${update_compo_commit_audit_datetime}'
     Should Be True      '${update_compo_commit_audit_datetime}' != '${delete_compo_commit_audit_datetime}'

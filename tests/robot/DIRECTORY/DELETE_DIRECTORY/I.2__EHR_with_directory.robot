@@ -55,3 +55,18 @@ Alternative flow 1: delete directory from EHR with directory
 
     validate DELETE response - 204 deleted
      [Teardown]    (admin) delete ehr
+
+
+Alternative flow 2: delete directory with another system_id than the server's in the audit headers
+    [Tags]    audit-headers
+
+    create EHR
+
+    create DIRECTORY (JSON)    subfolders_in_directory_items.json
+
+    DELETE /ehr/ehr_id/directory    JSON    openehr-audit-details=system_id="other.system"
+
+    check response: is negative for another system_id than the server's
+    get DIRECTORY (JSON)
+    Should Be Equal     ${response.json()['uid']['value']}      ${preceding_version_uid}
+    [Teardown]    (admin) delete ehr

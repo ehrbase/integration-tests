@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation   Commit audit headers on a composition update: the REST 1.1.0 headers, the deprecated 1.0.3 headers,
-...             both together, and values outside ASCII. The first three updates ask for amendment (250), which a
+...             both together, and values outside ASCII. The first four updates ask for amendment (250), which a
 ...             create can't record, and read the `commit_audit` of version 2 back.
 Metadata        TOP_TEST_SUITE    COMPOSITION
 
@@ -36,6 +36,12 @@ Update With The 1.0.3 Headers
     ...    openEHR-AUDIT_DETAILS.description=value="1.0.3 headers"
     ...    openEHR-AUDIT_DETAILS.committer=name="John Roe",${COMMITTER_REF_1_0_3}
     the commit audit of version 2 should have    John Roe    1.0.3 headers
+
+Update With The Deprecated openEHR-AUDIT_DETAILS Header
+    [Tags]    legacy-header-names
+    update the composition with
+    ...    openEHR-AUDIT_DETAILS=change_type.code_string="250",description.value="deprecated header",committer.name="Rita Old",${COMMITTER_REF}
+    the commit audit of version 2 should have    Rita Old    deprecated header
 
 Update With Different Keys In The 1.1.0 And 1.0.3 Headers
     [Tags]    legacy-header-names

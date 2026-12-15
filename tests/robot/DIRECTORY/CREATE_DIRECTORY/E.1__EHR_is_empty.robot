@@ -54,3 +54,17 @@ Main flow: create directory on empty EHR
 
     validate POST response - 201 created directory
     [Teardown]    (admin) delete ehr
+
+
+Alternative flow: create directory with another system_id than the server's in the audit headers
+    [Tags]    audit-headers
+
+    create EHR
+
+    load valid dir test-data-set    empty_directory.json
+    POST /ehr/ehr_id/directory    JSON    openehr-audit-details=system_id="other.system"
+
+    check response: is negative for another system_id than the server's
+    get DIRECTORY (JSON)
+    Should Be Equal As Strings    ${response.status_code}    404
+    [Teardown]    (admin) delete ehr

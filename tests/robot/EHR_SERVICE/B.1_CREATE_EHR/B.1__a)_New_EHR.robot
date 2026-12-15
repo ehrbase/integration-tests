@@ -300,6 +300,26 @@ MF-037 - Create new EHR providing an ehr_id (XML, Prefer header: representation)
     Get EHR ID From Location Headers
     [Teardown]      (admin) delete ehr
 
+MF-055 - Create new EHR (with audit headers)
+    [Tags]          audit-headers
+    prepare new request session    JSON    Prefer=return=representation
+    ...     openehr-audit-details=committer.name="Jane Doe",description.value="ehr created"
+    POST /ehr
+    Status Should Be    201
+    get versioned ehr_status of EHR by time
+    the commit audit should have    Jane Doe    ehr created
+    [Teardown]      (admin) delete ehr
+
+MF-056 - Create new EHR providing an ehr_id (with audit headers)
+    [Tags]          audit-headers
+    prepare new request session    JSON    Prefer=return=representation
+    ...     openehr-audit-details=committer.name="John Roe",description.value="ehr created by id"
+    PUT /ehr/ehr_id
+    Status Should Be    201
+    get versioned ehr_status of EHR by time
+    the commit audit should have    John Roe    ehr created by id
+    [Teardown]      (admin) delete ehr
+
 
 #///////////////////////////////////////////////
 #                                             //
