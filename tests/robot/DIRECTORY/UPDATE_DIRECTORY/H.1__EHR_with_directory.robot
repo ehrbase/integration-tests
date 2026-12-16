@@ -66,6 +66,17 @@ Main flow: update directory from EHR with directory
     Should Contain      ${response.json()['uid']['value']}      ${CREATING_SYSTEM_ID}::3
 
 
+Alternative flow: update directory with another system_id than the server's in the audit headers
+    [Tags]              audit-headers
+
+    load valid dir test-data-set    update/2_add_subfolders.json
+    PUT /ehr/ehr_id/directory    JSON    openehr-audit-details=system_id="other.system"
+
+    check response: is negative for another system_id than the server's
+    get DIRECTORY (JSON)
+    Should Be Equal     ${response.json()['uid']['value']}      ${preceding_version_uid}
+
+
 
 
 *** Keywords ***

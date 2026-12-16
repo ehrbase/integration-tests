@@ -31,9 +31,10 @@ ${INVALID EHR DATA SETS}     ${PROJECT_ROOT}/tests/robot/_resources/test_data_se
 # 1) High Level Keywords
 
 update EHR: set ehr_status is_queryable
-    [Arguments]         ${value}    ${multitenancy_token}=${None}
+    [Arguments]         ${value}    ${multitenancy_token}=${None}    &{audit_headers}
     [Documentation]     valid values: ${TRUE}, ${FALSE}
     ...                 default: ${TRUE}
+    ...                 `audit_headers` are sent with the update, e.g. `openehr-audit-details=...`
 
     # from preceding request of `create new EHR ...`
     extract ehr_id from response (JSON)
@@ -43,7 +44,7 @@ update EHR: set ehr_status is_queryable
 
     set is_queryable / is_modifiable    is_queryable=${value}
 
-    set ehr_status of EHR       multitenancy_token=${multitenancy_token}
+    set ehr_status of EHR       multitenancy_token=${multitenancy_token}    &{audit_headers}
 
 
 update EHR: set ehr-status modifiable
@@ -202,6 +203,7 @@ create supernew ehr
     ${resp}             POST On Session     ${SUT}      /ehr
                         ...     expected_status=anything    headers=${headers}
                         Set Test Variable    ${response}    ${resp}
+                        remember the server system_id    ${resp}
                         #Output Debug Info To Console
 
 
@@ -321,6 +323,7 @@ create new EHR with ehr_status
                         ...     expected_status=anything    headers=${headers}
 						Set Suite Variable    ${resp}    	${resp}
                         Set Suite Variable    ${response}	${resp}
+                        remember the server system_id    ${resp}
                         Status Should Be    201
                         Set Suite Variable      ${ehr_id_obj}       ${resp.json()['ehr_id']}
                         Set Suite Variable      ${ehr_id_value}     ${resp.json()['ehr_id']['value']}
@@ -368,6 +371,7 @@ create new EHR by ID
     END
     Set Suite Variable    ${resp}    	${resp}
     Set Suite Variable    ${response}	${resp}
+    remember the server system_id    ${resp}
 
 
 create new EHR for subject_id (JSON)
@@ -379,6 +383,7 @@ create new EHR for subject_id (JSON)
     ${resp}             POST On Session     ${SUT}      /ehr    json=${ehr_status_json}
                         ...     expected_status=anything    headers=${headers}
                         Set Suite Variable    ${response}    ${resp}
+                        remember the server system_id    ${resp}
 
 
 create new EHR with subject_id (JSON)
@@ -421,6 +426,7 @@ create new EHR can't be modified
     ${resp}     POST On Session     ${SUT}    /ehr      json=${ehr_status_json}
                 ...     expected_status=anything        headers=${headers}
                 Set Suite Variable    ${response}    ${resp}
+                remember the server system_id    ${resp}
                 extract ehr_id from response (JSON)
 
 
@@ -730,10 +736,12 @@ set ehr_status of EHR
     ...                 DEPENDENCY: `prepare new request session` and keywords that
     ...                             create and expose an `ehr_status` as JSON
     ...                             object e.g. `extract ehr_status from response (JSON)`
-    [Arguments]     ${multitenancy_token}=${None}
+    ...                 `audit_headers` are sent as extra request headers, e.g. `openehr-audit-details=...`
+    [Arguments]     ${multitenancy_token}=${None}    &{audit_headers}
     &{headers}      Create Dictionary
     ...     Accept=application/json     Content-Type=application/json
     ...     Prefer=return=representation    If-Match=${ehrstatus_uid}
+    ...     &{audit_headers}
     IF  '${multitenancy_token}' != '${None}'
         Set To Dictionary      ${headers}       Authorization=Bearer ${multitenancy_token}
     END
@@ -795,6 +803,81 @@ extract system_id from response (JSON)
         Set Suite Variable      ${system_id}       ${resp.json()['system_id']['value']}
         #Log To Console    \n\tDEBUG OUTPUT - SYSTEM_ID: \n\t${system_id}[0]
     END
+
+use the server system_id
+    [Documentation]     The server rejects audits that carry another system_id than its own.
+    ...                 Replaces the fixture's system_ids with `${system_id}` from the EHR response.
+    [Arguments]         ${test_data}
+    ${system_id}=       Get Variable Value    ${system_id}    ${None}
+    IF    $system_id is None
+        Log    No EHR response gave a system_id, so the fixture's system_ids are sent as they are.    WARN
+        RETURN    ${test_data}
+    END
+    ${test_data}=       Update Value To Json    ${test_data}    $.audit.system_id    ${system_id}
+    ${test_data}=       Update Value To Json    ${test_data}    $.versions[*].commit_audit.system_id    ${system_id}
+    RETURN              ${test_data}
+
+remember the server system_id
+    [Documentation]     Keeps the `system_id` of an EHR response for `use the server system_id`.
+    ...                 A response without a JSON body, e.g. for `Prefer: return=minimal`, keeps the previous value.
+    [Arguments]         ${resp}
+    ${body}=            Evaluate    $resp.json() if 'json' in $resp.headers.get('Content-Type', '') else {}
+    ${value}=           Evaluate    ($body.get('system_id') or {}).get('value') if isinstance($body, dict) else None
+    IF    $value    Set Suite Variable    ${system_id}    ${value}
+
+check response: is negative for another system_id than the server's
+    [Documentation]     The request named `other.system` as system_id, in an audit header or in a contribution.
+    Should Be Equal As Strings    ${response.status_code}    400
+    Should Contain    ${response.text}    system_id [other.system] does not match the system id of this server
+
+the commit audit should have
+    [Documentation]     Checks the committer name and the description of the `commit_audit` in the last response.
+    [Arguments]         ${committer_name}    ${description}
+    Should Be Equal     ${response.json()}[commit_audit][committer][name]    ${committer_name}
+    Should Be Equal     ${response.json()}[commit_audit][description][value]    ${description}
+
+the commit audit should have the defaults
+    [Documentation]     Checks the version in the last response for the audit the server sets when a request
+    ...                 has no openEHR version or audit headers: the given change type, lifecycle state
+    ...                 complete (532), the server's `${system_id}` and the authenticated user as committer.
+    ...                 DEPENDENCY: `${system_id}` from the EHR response, e.g. `create new EHR`.
+    [Arguments]         ${change_type_code}
+    ${version}=         Set Variable    ${response.json()}
+    Should Be Equal As Strings    ${version}[commit_audit][change_type][defining_code][code_string]    ${change_type_code}
+    Should Be Equal As Strings    ${version}[lifecycle_state][defining_code][code_string]    532
+    Should Be Equal As Strings    ${version}[commit_audit][system_id]    ${system_id}
+    ${username}=        the authenticated username
+    ${committer}=       Set Variable    ${version}[commit_audit][committer]
+    ${login_ids}=       Evaluate    [i.get('id') for i in ($committer.get('identifiers') or [])]
+    Should Contain      ${login_ids}    ${username}
+    ...                 msg=The committer ${committer} is not the authenticated user [${username}].
+
+the authenticated username
+    [Documentation]     The name EHRbase records as the default committer: the name of the Spring authentication.
+    ...                 That is the Basic user, the `sub` claim of a Bearer token, or `anonymousUser` when the
+    ...                 server doesn't enforce authentication. The run may send credentials to a server that
+    ...                 ignores them (CI turns NONE into BASIC), so a request without credentials decides which.
+    ...                 It goes through a session, so that a multi-tenant run still adds its tenant token.
+    ...                 DEPENDENCY: `${ehr_id}`.
+    &{no_auth}=         Create Dictionary    Accept=application/json
+    Create Session      no_credentials    ${BASEURL}
+    ${probe}=           GET On Session    no_credentials    /ehr/${ehr_id}    headers=${no_auth}    expected_status=anything
+    IF    ${probe.status_code} not in (401, 403)
+        RETURN    anonymousUser
+    END
+    ${authorization}=   Get Variable Value    ${AUTHORIZATION}    ${None}
+    Should Not Be Equal    ${authorization}    ${None}
+    ...                 msg=The server enforces authentication, but this run has no AUTHORIZATION to read the user from.
+    ${scheme}    ${credentials}=    Evaluate    $authorization['Authorization'].split(' ', 1)
+    IF    $scheme.lower() == 'basic'
+        ${username}=    Evaluate    base64.b64decode($credentials).decode('utf-8').split(':', 1)[0]
+        ...             modules=base64
+    ELSE
+        ${claims}=      Decode Token    ${credentials}
+        ${username}=    Set Variable    ${claims}[sub]
+    END
+    RETURN              ${username}
+
 
 check that headers location response has
    [Documentation]      Extract `Protocol, Host, Port` from Location headers response of preceding request.

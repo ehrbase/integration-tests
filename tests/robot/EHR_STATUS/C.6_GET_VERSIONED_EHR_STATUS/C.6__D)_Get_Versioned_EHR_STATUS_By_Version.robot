@@ -141,6 +141,27 @@ Force Tags
     [Teardown]      (admin) delete ehr
 
 
+1g. Get Versioned Status Of Existing EHR Updated With Audit Headers by Version UID (JSON)
+    [Documentation]    The audit headers of the update are in the commit audit of version 2
+    [Tags]             audit-headers
+
+    prepare new request session    JSON    Prefer=return=representation
+
+    create new EHR
+    Status Should Be    201
+    Get EHR_STATUS Of EHR And Store Subject External Ref Value
+    update EHR: set ehr_status is_queryable    ${TRUE}
+    ...     openehr-audit-details=committer.name="Jane Doe",description.value="status updated"
+    check response of 'update EHR' (JSON)
+
+    Set Test Variable  ${version_uid}  ${ehrstatus_uid[0:-1]}2
+
+    get versioned ehr_status of EHR by version uid
+    Status Should Be    200
+    the commit audit should have    Jane Doe    status updated
+    [Teardown]      (admin) delete ehr
+
+
 2. Get Versioned Status Of EHR by Version UID Invalid EHR (JSON)
     [Documentation]    Simple, invalid EHR_ID (non-existent)
 

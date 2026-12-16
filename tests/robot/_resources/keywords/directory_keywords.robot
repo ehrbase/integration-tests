@@ -443,13 +443,15 @@ Create Directory With Multitenant Token
                         Set Suite Variable   ${response}    ${resp}
 
 POST /ehr/ehr_id/directory
-    [Arguments]         ${headers}      ${multitenancy_token}=${None}
+    [Arguments]         ${headers}      ${multitenancy_token}=${None}    &{audit_headers}
     [Documentation]     Executes HTTP method POST on /ehr/ehr_id/directory endpoint
     ...                 DEPENDENCY: the following variables in test level scope:
     ...                 `\${ehr_id}`, `\${test_data}`
+    ...                 `audit_headers` are sent as extra request headers, e.g. `openehr-audit-details=...`
 
                         prepare new request session    ${headers}
                         ...                 Prefer=return=representation
+                        ...                 &{audit_headers}
                         IF  '${multitenancy_token}' != '${None}'
                             Set To Dictionary    ${headers}    Authorization=Bearer ${multitenancy_token}
                         END
@@ -498,13 +500,15 @@ PUT /ehr/ehr_id/directory
     [Documentation]     Executes HTTP method PUT on /ehr/ehr_id/directory endpoint
     ...                 DEPENDENCY: the following variables in test level scope:
     ...                 `\${ehr_id}`, \${preceding_version_uid}, `\${test_data}`
+    ...                 `audit_headers` are sent as extra request headers, e.g. `openehr-audit-details=...`
 
-    [Arguments]         ${format}       ${multitenancy_token}=${None}
+    [Arguments]         ${format}       ${multitenancy_token}=${None}    &{audit_headers}
 
     IF  '${multitenancy_token}' == '${None}'
                         prepare new request session    ${format}
                         ...     Prefer=return=representation
                         ...     If-Match=${preceding_version_uid}
+                        ...     &{audit_headers}
     ELSE
                         # return in JSON format by default
                         Delete All Sessions
@@ -514,6 +518,7 @@ PUT /ehr/ehr_id/directory
                         ...     Prefer=return=representation
                         ...     If-Match=${preceding_version_uid}
                         ...     Authorization=Bearer ${multitenancy_token}
+                        ...     &{audit_headers}
                         Create Session      ${SUT}    ${BASEURL}    debug=2   headers=${headers}
     END
 
@@ -566,13 +571,15 @@ DELETE /ehr/ehr_id/directory
     [Documentation]     Executes HTTP method DELETE on /ehr/ehr_id/directory endpoint
     ...                 DEPENDENCY: the following variables in test level scope
     ...                 `\${ehr_id}`, `\${preceding_version_uid}`
+    ...                 `audit_headers` are sent as extra request headers, e.g. `openehr-audit-details=...`
 
 
 
-    [Arguments]         ${format}       ${multitenancy_token}=${None}
+    [Arguments]         ${format}       ${multitenancy_token}=${None}    &{audit_headers}
     IF  '${multitenancy_token}' == '${None}'
                         prepare new request session    ${format}
                         ...     If-Match=${preceding_version_uid}
+                        ...     &{audit_headers}
     ELSE
                         # return in JSON format by default
                         Delete All Sessions
@@ -581,6 +588,7 @@ DELETE /ehr/ehr_id/directory
                         ...     Accept=application/json
                         ...     If-Match=${preceding_version_uid}
                         ...     Authorization=Bearer ${multitenancy_token}
+                        ...     &{audit_headers}
                         Create Session      ${SUT}    ${BASEURL}    debug=2   headers=${headers}
     END
 
