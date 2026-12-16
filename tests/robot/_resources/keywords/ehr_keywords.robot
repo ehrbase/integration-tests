@@ -856,10 +856,12 @@ the authenticated username
     [Documentation]     The name EHRbase records as the default committer: the name of the Spring authentication.
     ...                 That is the Basic user, the `sub` claim of a Bearer token, or `anonymousUser` when the
     ...                 server doesn't enforce authentication. The run may send credentials to a server that
-    ...                 ignores them (CI turns NONE into BASIC), so an unauthenticated request decides which.
+    ...                 ignores them (CI turns NONE into BASIC), so a request without credentials decides which.
+    ...                 It goes through a session, so that a multi-tenant run still adds its tenant token.
     ...                 DEPENDENCY: `${ehr_id}`.
     &{no_auth}=         Create Dictionary    Accept=application/json
-    ${probe}=           R.GET    ${BASEURL}/ehr/${ehr_id}    headers=${no_auth}    expected_status=anything
+    Create Session      no_credentials    ${BASEURL}
+    ${probe}=           GET On Session    no_credentials    /ehr/${ehr_id}    headers=${no_auth}    expected_status=anything
     IF    ${probe.status_code} not in (401, 403)
         RETURN    anonymousUser
     END
