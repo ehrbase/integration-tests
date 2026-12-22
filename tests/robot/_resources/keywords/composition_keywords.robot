@@ -417,7 +417,7 @@ check the successful result of commit composition
     ${Location}   Set Variable    ${response.headers}[Location]
 
     IF   '${format}' != 'FLAT'
-    ${ETag}       Get Substring   ${response.headers}[ETag]    1    -1
+    ${ETag}=      Get ETag Identifier    ${response.headers}
     END
 
     IF  '${format}' == 'CANONICAL_JSON'
@@ -1268,8 +1268,7 @@ delete composition
         Set To Dictionary       ${request_headers}      &{audit_headers}
         ${resp}     Delete On Session   ${SUT}   /ehr/${ehr_id}/composition/${uid}   expected_status=anything   headers=${request_headers}
         Status Should Be    204
-                            # the ETag comes with quotes, this removes them
-        ${del_version_uid}      Get Substring           ${resp.headers['ETag']}    1    -1
+        ${del_version_uid}=     Get ETag Identifier     ${resp.headers}
         log to console          \ndeleted version uid: ${del_version_uid}
         Set Test Variable       ${del_version_uid}      ${del_version_uid}
     ELSE
