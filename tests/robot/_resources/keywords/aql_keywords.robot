@@ -358,7 +358,7 @@ Delete Composition For AQL
     ...         expected_status=anything    headers=${headers}
     Set Suite Variable      ${response}     ${resp}
     Status Should Be    204
-    ${del_version_uid}      Get Substring           ${resp.headers['ETag']}    1    -1
+    ${del_version_uid}=     Get ETag Identifier     ${resp.headers}
     Set Suite Variable      ${del_version_uid}      ${del_version_uid}
 
 Create Directory For AQL

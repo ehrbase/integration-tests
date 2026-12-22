@@ -177,7 +177,7 @@ Suite Setup       Precondition
     Should Be Equal     ${compo_uid_splitted}[1]    ${system_id_with_tenant}
     Should Be Equal     ${compo_uid_splitted}[2]    7
     Log     ${resp.headers}
-    Dictionary Should Contain Item      ${resp.headers}     ETag    "${compo_uid}"
+    ETag Should Identify    ${resp.headers}    ${compo_uid}
     Dictionary Should Not Contain Key   ${resp.headers}     EHRBase-Template-ID
 
 12. Get Compo JSON EHRSCAPE Migrated
@@ -189,7 +189,7 @@ Suite Setup       Precondition
     Set Test Variable       ${compo_id}     ${compo_uid_splitted}[0]
     Should Be Equal     ${compo_uid_splitted}[1]    ${system_id_with_tenant}
     Should Be Equal     ${compo_uid_splitted}[2]    6
-    Dictionary Should Contain Item      ${resp.headers}     ETag    "${compo_uid}"
+    ETag Should Identify    ${resp.headers}    ${compo_uid}
     Dictionary Should Not Contain Key   ${resp.headers}     EHRBase-Template-ID
 
 13. Get Compo XML EHRSCAPE Migrated
@@ -202,7 +202,7 @@ Suite Setup       Precondition
     Should Be Equal     ${compo_uid_splitted}[1]    ${system_id_with_tenant}
     Should Be Equal     ${compo_uid_splitted}[2]    5
     Set Test Variable       ${compo_id}     ${compo_uid_splitted}[0]
-    Dictionary Should Contain Item      ${resp.headers}     ETag    "${compo_uid}"
+    ETag Should Identify    ${resp.headers}    ${compo_uid}
     Dictionary Should Not Contain Key   ${resp.headers}     EHRBase-Template-ID
 
 14. Get Compo STRUCTURED EHRSCAPE Migrated
@@ -214,7 +214,7 @@ Suite Setup       Precondition
     Set Test Variable       ${compo_id}     ${compo_uid_splitted}[0]
     Should Be Equal     ${compo_uid_splitted}[1]    ${system_id_with_tenant}
     Should Be Equal     ${compo_uid_splitted}[2]    4
-    Dictionary Should Contain Item      ${resp.headers}     ETag    "${compo_uid}[0]"
+    ETag Should Identify    ${resp.headers}    ${compo_uid}[0]
     Dictionary Should Not Contain Key   ${resp.headers}     EHRBase-Template-ID
 
 15. Delete Compo V1 EHRSCAPE Migrated
@@ -637,7 +637,7 @@ Precondition
 Headers Checks Composition
     [Arguments]     ${compo_uid_version}=1
     Dictionary Should Contain Item      ${resp.headers}     Location   ${BASEURL}/ehr/${ehr_id}/composition/${compo_id}
-    Dictionary Should Contain Item      ${resp.headers}     ETag    "${compo_id}::${system_id_with_tenant}::${compo_uid_version}"
+    ETag Should Identify    ${resp.headers}    ${compo_id}::${system_id_with_tenant}::${compo_uid_version}
     Dictionary Should Not Contain Key   ${resp.headers}     EHRBase-Template-ID
 
 Commit Composition OpenEHR
