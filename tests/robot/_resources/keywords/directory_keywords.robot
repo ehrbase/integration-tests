@@ -764,7 +764,7 @@ validate POST response - 201 created directory
                         Dictionary Should Contain Key     ${response.json()}     uid
                         Dictionary Should Contain Key     ${response.headers}    Location
                         Dictionary Should Contain Key     ${response.headers}    ETag
-                        Dictionary Should Contain Item    ${response.headers}    ETag  "${version_uid}"
+                        ETag Should Identify    ${response.headers}    ${version_uid}
 
 
 validate POST response (w/o) - 201 created directory
@@ -777,7 +777,7 @@ validate POST response (w/o) - 201 created directory
 
                         Dictionary Should Contain Key     ${response.headers}    Location
                         Dictionary Should Contain Key     ${response.headers}    ETag
-                        Dictionary Should Contain Item    ${response.headers}    ETag  "${version_uid}"
+                        ETag Should Identify    ${response.headers}    ${version_uid}
 
 
 validate POST response - 400 invalid ehr_id

@@ -49,7 +49,7 @@ Without Headers The Server Sets The Default Audit
 
     delete the composition without headers
     Should Be Equal As Strings    ${response.status_code}    204
-    ${deleted_uid}=     Get Substring    ${response.headers['ETag']}    1    -1
+    ${deleted_uid}=     Get ETag Identifier    ${response.headers}
     get version of versioned composition of EHR by UID    ${versioned_object_uid}    ${deleted_uid}
     the commit audit should have the defaults    523
 

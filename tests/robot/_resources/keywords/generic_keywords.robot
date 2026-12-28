@@ -756,6 +756,28 @@ Set Library Search Order For Tests
 	END
 
 
+Get ETag Identifier
+    [Arguments]     ${headers}
+    [Documentation]     Returns the identifier of the `ETag` response header, weak `W/"uid"` or strong `"uid"`.
+    ...                 Fails if the header is missing or has another form.
+    ${etag}=    Set Variable    ${headers}[ETag]
+    IF    $etag.startswith('W/')
+        ${etag}=    Set Variable    ${etag}[2:]
+    END
+    Should Start With    ${etag}    "
+    Should End With      ${etag}    "
+    ${identifier}=    Set Variable    ${etag}[1:-1]
+    Should Not Be Empty    ${identifier}
+    RETURN    ${identifier}
+
+
+ETag Should Identify
+    [Arguments]     ${headers}    ${uid}
+    [Documentation]     Fails unless the `ETag` response header identifies `uid`.
+    ${identifier}=    Get ETag Identifier    ${headers}
+    Should Be Equal As Strings    ${identifier}    ${uid}
+
+
 # oooooooooo.        .o.         .oooooo.   oooo    oooo ooooo     ooo ooooooooo.
 # `888'   `Y8b      .888.       d8P'  `Y8b  `888   .8P'  `888'     `8' `888   `Y88.
 #  888     888     .8"888.     888           888  d8'     888       8   888   .d88'
